@@ -290,7 +290,7 @@
             </div>
 
             <!-- Ribbon Toolbar (MS Word Style) -->
-            <div class="word-ribbon" style="background: #2b2b2b; color: #fff; padding: 6px 15px; border-bottom: 1.5px solid #1e1e1e; display: flex; align-items: stretch; gap: 0px; flex-shrink: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none;">
+            <div class="word-ribbon" style="background: #2b2b2b; color: #fff; padding: 6px 15px; border-bottom: 1.5px solid #1e1e1e; display: flex; align-items: stretch; flex-wrap: wrap; gap: 4px 0px; flex-shrink: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none;">
                 
                 <!-- FONT SECTION -->
                 <div style="display: flex; flex-direction: column; justify-content: space-between; padding: 4px 15px 4px 0; border-right: 1px solid #444; gap: 4px;">
@@ -565,16 +565,26 @@
                     <div style="font-size: 0.65rem; color: #888; text-align: center; margin-top: 2px;">Page Setup</div>
                 </div>
 
-                <!-- ADDRESS INSERT SECTION -->
+                <!-- ADDRESS INSERT & COMPANY COPY SECTION -->
                 <div style="display: flex; flex-direction: column; justify-content: space-between; padding: 4px 15px; gap: 4px; margin-left: 10px; position: relative;" class="no-print">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-size: 0.75rem; color: #aaa;">Insert Address:</span>
-                        <div style="position: relative; width: 220px;">
-                            <input type="text" id="sidebar-address-search-input" placeholder="🔍 Search Envelope..." style="width: 100%; padding: 4px 8px; border-radius: 4px; border: 1px solid #555; background: #3b3b3b; color: #fff; font-size: 0.8rem; outline: none;" autocomplete="off">
-                            <div id="sidebar-address-results" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); max-height: 250px; overflow-y: auto; z-index: 2100; padding: 6px; box-sizing: border-box; flex-direction: column; gap: 6px; color: #000;"></div>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span style="font-size: 0.75rem; color: #aaa;">Insert Address:</span>
+                            <div style="position: relative; width: 190px;">
+                                <input type="text" id="sidebar-address-search-input" placeholder="🔍 Search Envelope..." style="width: 100%; padding: 4px 8px; border-radius: 4px; border: 1px solid #555; background: #3b3b3b; color: #fff; font-size: 0.8rem; outline: none;" autocomplete="off">
+                                <div id="sidebar-address-results" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); max-height: 250px; overflow-y: auto; z-index: 2100; padding: 6px; box-sizing: border-box; flex-direction: column; gap: 6px; color: #000;"></div>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px; border-left: 1px solid #444; padding-left: 10px;">
+                            <span style="font-size: 0.75rem; color: #aaa;">Company:</span>
+                            <select id="editor-target-company" title="Select another company to save a copy" style="background: #3b3b3b; color: #fff; border: 1px solid #555; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; max-width: 190px; font-family: inherit; outline: none; cursor: pointer;">
+                            </select>
                         </div>
                     </div>
-                    <div style="font-size: 0.65rem; color: #888; text-align: center; margin-top: 2px;">Address Book</div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 0.65rem; color: #888; margin-top: 2px;">
+                        <span style="flex: 1; text-align: center;">Address Book</span>
+                        <span id="editor-company-copy-hint" style="flex: 1; text-align: center; color: #888;">Copy to Company</span>
+                    </div>
                 </div>
             </div>
 
@@ -684,6 +694,6 @@
     <!-- Print Template container -->
     <div id="print-temp-container" class="print-only"></div>
 
-    <script src="letterpad.js?v=2.1.4"></script>
+    <script src="letterpad.js?v=2.1.6"></script>
 </body>
 </html>

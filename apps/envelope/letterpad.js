@@ -182,6 +182,8 @@ let envelopeAddresses = [];
     const editorRightMargin = document.getElementById('editor-right-margin');
     const editorPrintHeader = document.getElementById('editor-print-header');
     const editorAddPrefix = document.getElementById('editor-add-prefix');
+    const editorTargetCompany = document.getElementById('editor-target-company');
+    const editorCompanyCopyHint = document.getElementById('editor-company-copy-hint');
 
     // Confirm Modal
     const confirmModalOverlay = document.getElementById('confirm-modal-overlay');
@@ -279,12 +281,14 @@ let envelopeAddresses = [];
         if (e.key === 'Escape') promptCancelBtn.click();
     });
 
-    const checkDuplicateName = (name) => {
+    const checkDuplicateName = (name, category = '') => {
         if (!name) return null;
         const normalized = name.trim().toLowerCase();
+        const normalizedCategory = (category || '').trim().toLowerCase();
         return companyAddresses.find(a => 
             String(a.id) !== String(editingId) && 
-            (a.name || '').trim().toLowerCase() === normalized
+            (a.name || '').trim().toLowerCase() === normalized &&
+            (a.category || '').trim().toLowerCase() === normalizedCategory
         );
     };
 
@@ -347,6 +351,7 @@ let envelopeAddresses = [];
             applySettingsToInputs();
             renderCategories();
             renderAddresses();
+            renderTargetCompanyDropdown();
             
             // Remove loading overlay
             setTimeout(() => {
@@ -667,6 +672,54 @@ let envelopeAddresses = [];
 
         renderManageCategoriesList();
     };
+
+    const getAvailableLetterpadCompanies = () => {
+        const fromList = Array.isArray(activeSettings.letterPadCompanies) ? activeSettings.letterPadCompanies : [];
+        const merged = [];
+        const seen = new Set();
+        [COMPANY, ...fromList].forEach(c => {
+            const trimmed = (c || '').trim();
+            if (!trimmed) return;
+            const key = trimmed.toLowerCase();
+            if (!seen.has(key)) {
+                seen.add(key);
+                merged.push(trimmed);
+            }
+        });
+        return merged;
+    };
+
+    const updateTargetCompanyHint = () => {
+        if (!editorTargetCompany) return;
+        const selectedCompany = editorTargetCompany.value || COMPANY;
+        const isOther = selectedCompany !== COMPANY;
+        editorTargetCompany.style.borderColor = isOther ? '#84cc16' : '#555';
+        if (editorCompanyCopyHint) {
+            editorCompanyCopyHint.textContent = isOther ? `📋 Will copy to ${selectedCompany}` : 'Copy to Company';
+            editorCompanyCopyHint.style.color = isOther ? '#a3e635' : '#888';
+        }
+        if (saveAddressBtn) {
+            saveAddressBtn.textContent = isOther ? '📋 Copy & Save' : '💾 Save Letter';
+        }
+    };
+
+    const renderTargetCompanyDropdown = () => {
+        if (!editorTargetCompany) return;
+        const companies = getAvailableLetterpadCompanies();
+        editorTargetCompany.innerHTML = '';
+        companies.forEach(comp => {
+            const opt = document.createElement('option');
+            opt.value = comp;
+            opt.textContent = comp === COMPANY ? `${comp} (Current)` : comp;
+            editorTargetCompany.appendChild(opt);
+        });
+        editorTargetCompany.value = COMPANY;
+        updateTargetCompanyHint();
+    };
+
+    if (editorTargetCompany) {
+        editorTargetCompany.addEventListener('change', updateTargetCompanyHint);
+    }
 
     const styleCategoryBox = (btn, isActive) => {
         btn.style.cssText = 'display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; font-weight: 700; font-size: 0.85rem; border-radius: 12px; transition: all 0.25s ease; border: 1px solid rgba(0,0,0,0.04); cursor: pointer; box-sizing: border-box;';
@@ -1007,6 +1060,7 @@ let envelopeAddresses = [];
         }
         
         if (inputCategory) inputCategory.value = activeCategoryFilter;
+        renderTargetCompanyDropdown();
         
         formatEditorA4Sheet();
         modalOverlay.classList.remove('hidden');
@@ -1019,15 +1073,100 @@ let envelopeAddresses = [];
         const name = inputName.value.trim();
         const address = editorTextarea ? editorTextarea.innerHTML.trim() : '';
         const category = inputCategory ? inputCategory.value : '';
+        const targetCompany = editorTargetCompany ? editorTargetCompany.value : COMPANY;
+        const isCopyToOtherCompany = Boolean(targetCompany && targetCompany !== COMPANY);
 
         if (!name || !address) {
             showNotification('Please fill in both Document Name and Content.', 'warning', 'Required');
             return;
         }
 
-        const existing = checkDuplicateName(name);
+        if (isCopyToOtherCompany) {
+            if (!activeSettings.letterPadData) activeSettings.letterPadData = {};
+            const targetExisted = Boolean(activeSettings.letterPadData[targetCompany]);
+            const prevTargetData = targetExisted
+                ? JSON.parse(JSON.stringify(activeSettings.letterPadData[targetCompany]))
+                : null;
+
+            if (!activeSettings.letterPadData[targetCompany]) {
+                activeSettings.letterPadData[targetCompany] = {
+                    settings: {},
+                    categories: [],
+                    addresses: []
+                };
+            }
+
+            const targetData = activeSettings.letterPadData[targetCompany];
+            if (!Array.isArray(targetData.categories)) targetData.categories = [];
+            if (!Array.isArray(targetData.addresses)) targetData.addresses = [];
+
+            let targetCategory = (category || '').trim();
+            if (targetCategory) {
+                const matchedCat = targetData.categories.find(
+                    c => (c || '').trim().toLowerCase() === targetCategory.toLowerCase()
+                );
+                if (matchedCat) {
+                    targetCategory = matchedCat;
+                } else {
+                    targetData.categories.push(targetCategory);
+                }
+            }
+
+            const normalizedName = name.toLowerCase();
+            const normalizedTargetCat = targetCategory.toLowerCase();
+            const duplicateInTarget = targetData.addresses.find(a =>
+                (a.name || '').trim().toLowerCase() === normalizedName &&
+                (a.category || '').trim().toLowerCase() === normalizedTargetCat
+            );
+            if (duplicateInTarget) {
+                if (prevTargetData) {
+                    activeSettings.letterPadData[targetCompany] = prevTargetData;
+                } else {
+                    delete activeSettings.letterPadData[targetCompany];
+                }
+                const catLabel = targetCategory ? targetCategory : 'Uncategorized';
+                showNotification(`A document with name "${name}" already exists in "${targetCompany}" (${catLabel})!`, 'error', 'Duplicate');
+                return;
+            }
+
+            targetData.addresses.push({
+                id: Date.now(),
+                name,
+                address,
+                category: targetCategory
+            });
+            targetData.addresses.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
+
+            saveAddressBtn.disabled = true;
+            const originalText = saveAddressBtn.textContent;
+            saveAddressBtn.textContent = 'Copying...';
+
+            try {
+                await saveToServer();
+                editingId = null;
+                editingOriginalName = null;
+                renderAddresses();
+                modalOverlay.classList.add('hidden');
+                showNotification(`Copied "${name}" to "${targetCompany}" successfully!`, 'success', 'Copied');
+            } catch (err) {
+                console.error(err);
+                if (prevTargetData) {
+                    activeSettings.letterPadData[targetCompany] = prevTargetData;
+                } else {
+                    delete activeSettings.letterPadData[targetCompany];
+                }
+                showNotification('Failed to copy document to server.', 'error', 'Error');
+            } finally {
+                saveAddressBtn.disabled = false;
+                saveAddressBtn.textContent = originalText;
+            }
+            return;
+        }
+
+        const existing = checkDuplicateName(name, category);
         if (existing) {
-            showNotification(`A document with name "${name}" already exists!`, 'error', 'Duplicate');
+            const catLabel = category ? category : 'Uncategorized';
+            showNotification(`A document with name "${name}" already exists in "${catLabel}"!`, 'error', 'Duplicate');
             return;
         }
 
@@ -1130,6 +1269,7 @@ let envelopeAddresses = [];
                     resetHistory();
                 }
                 if (inputCategory) inputCategory.value = addr.category || '';
+                renderTargetCompanyDropdown();
                 
                 modalTitle.textContent = 'Edit Letter';
                 formatEditorA4Sheet();
